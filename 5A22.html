@@ -1,0 +1,253 @@
+  <!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>海洋 ABC 挑戰 - K2 英語遊戲</title>
+    <style>
+        :root {
+            --primary-color: #FF8A65; /* 珊瑚橙 */
+            --bubble-color: rgba(255, 255, 255, 0.9);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            /* 換上卡通海洋背景 */
+            background-image: url('https://img.freepik.com/free-vector/underwater-background-with-ocean-bottom-seaweed_107791-14631.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* 頂部資訊欄 */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 24px;
+            color: #0077be; /* 深海藍字 */
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 5;
+            border: 3px solid #4fc3f7;
+        }
+
+        #message {
+            margin-bottom: 20px;
+            font-size: 36px;
+            height: 45px;
+            color: #ffffff;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5); /* 喺深色背景下發光 */
+            z-index: 5;
+        }
+
+        /* 喇叭按鈕改成好似救生圈/水泡咁嘅樣 */
+        #speaker-btn {
+            background-color: var(--primary-color);
+            border: 6px solid #ffffff;
+            border-radius: 50%;
+            width: 130px;
+            height: 130px;
+            font-size: 70px;
+            color: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            cursor: pointer;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+            z-index: 5;
+        }
+
+        #speaker-btn:active {
+            transform: scale(0.9);
+        }
+
+        #options-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            width: 90%;
+            max-width: 650px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.2); /* 海底透明感 */
+            border-radius: 40px;
+            backdrop-filter: blur(8px);
+            z-index: 5;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* 字母卡片整到好似泡泡咁圓潤 */
+        .letter-card {
+            background-color: var(--bubble-color);
+            border: 6px solid #4fc3f7;
+            border-radius: 35px;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 100px;
+            font-weight: bold;
+            color: #01579b;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .correct { background-color: #b9f6ca !important; border-color: #00c853 !important; transform: scale(1.1); }
+        .wrong { background-color: #ff8a80 !important; border-color: #d50000 !important; animation: shake 0.4s; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-15px); }
+            75% { transform: translateX(15px); }
+        }
+
+        /* 海洋版結算畫面 */
+        #win-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(1, 87, 155, 0.95); /* 深藍色遮罩 */
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+        }
+
+        #win-screen h1 { font-size: 65px; color: #fff176; margin: 0; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        #win-screen p { font-size: 32px; margin: 20px 0; }
+        .win-icon { font-size: 100px; margin-bottom: 20px; }
+
+        .restart-btn {
+            padding: 20px 50px;
+            font-size: 28px;
+            background: #ff8a65;
+            color: white;
+            border: 4px solid white;
+            border-radius: 60px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">收集珍珠: <span id="score">0</span> / 10</div>
+
+    <div id="message">聽一聽，搵出正確泡泡</div>
+
+    <button id="speaker-btn" onclick="playCurrentLetter()">🔊</button>
+
+    <div id="options-container"></div>
+
+    <div id="win-screen">
+        <div class="win-icon">🐳 🐚 🦀</div>
+        <h1>海洋小英雄！</h1>
+        <p>你幫小魚搵到 10 個字母喇！</p>
+        <button class="restart-btn" onclick="restartGame()">再玩一次</button>
+    </div>
+
+    <script>
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        let currentLetter = "";
+        let score = 0;
+        const synth = window.speechSynthesis;
+
+        const optionsContainer = document.getElementById('options-container');
+        const scoreDisplay = document.getElementById('score');
+        const messageDisplay = document.getElementById('message');
+        const winScreen = document.getElementById('win-screen');
+
+        function playSound(text) {
+            synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.75;
+            synth.speak(utterance);
+        }
+
+        function playCurrentLetter() {
+            playSound(currentLetter);
+        }
+
+        function nextRound() {
+            if (score >= 10) {
+                showWinScreen();
+                return;
+            }
+
+            optionsContainer.innerHTML = "";
+            messageDisplay.innerText = "聽一聽，搵出正確泡泡";
+            currentLetter = letters[Math.floor(Math.random() * letters.length)];
+            
+            let choices = [currentLetter];
+            while(choices.length < 3) {
+                let randomLetter = letters[Math.floor(Math.random() * letters.length)];
+                if(!choices.includes(randomLetter)) choices.push(randomLetter);
+            }
+            choices.sort(() => Math.random() - 0.5);
+
+            choices.forEach(letter => {
+                const card = document.createElement('div');
+                card.className = 'letter-card';
+                card.innerText = letter;
+                card.onclick = () => checkAnswer(letter, card);
+                optionsContainer.appendChild(card);
+            });
+
+            setTimeout(playCurrentLetter, 600);
+        }
+
+        function checkAnswer(selected, element) {
+            if (selected === currentLetter) {
+                score++;
+                scoreDisplay.innerText = score;
+                element.classList.add('correct');
+                messageDisplay.innerText = "好嘢！答對咗！";
+                playSound("Perfect!");
+                setTimeout(nextRound, 1500);
+            } else {
+                element.classList.add('wrong');
+                messageDisplay.innerText = "再試吓，你可以嘅！";
+                playSound("Try again");
+                setTimeout(() => element.classList.remove('wrong'), 500);
+            }
+        }
+
+        function showWinScreen() {
+            winScreen.style.display = 'flex';
+            playSound("Congratulations! You are the hero of the sea!");
+        }
+
+        function restartGame() {
+            score = 0;
+            scoreDisplay.innerText = score;
+            winScreen.style.display = 'none';
+            nextRound();
+        }
+
+        window.onload = nextRound;
+    </script>
+</body>
+</html>。 
